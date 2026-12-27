@@ -10,6 +10,14 @@ local addonName, ns = ...
 
 ns.CHANGES = {
 	{
+		version = "1.37.0", date = "2026-12-27",
+		new = {
+			{ module = "window", text = "Window size: the Tomte window and its dialogs from 80% to 150%, text "
+				.. "included (Settings > Tomte window)." },
+			{ label = "Toasts", text = "Toast size: the cards at the side of the screen from 80% to 150%." },
+		},
+	},
+	{
 		version = "1.36.0", date = "2026-11-22",
 		new = {
 			{ module = "find", text = "On Forever: /tomte find tailor puts your map pin on the nearest trainer, banker, "
