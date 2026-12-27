@@ -218,7 +218,7 @@ controls: any key or click ends them.
 
 ### Themes
 
-Pick Tomte's look in Settings > Tomte window > Theme. On World of Warcraft: Forever there's also a Forever theme, drawn with that game's own frames, buttons and tabs, and it's the default there.
+Pick Tomte's look in Settings > Tomte window > Theme; Window size and Toast size next to it draw the window, its dialogs and the toasts bigger or smaller, text included. On World of Warcraft: Forever there's also a Forever theme, drawn with that game's own frames, buttons and tabs, and it's the default there.
 
 <table>
 <tr>

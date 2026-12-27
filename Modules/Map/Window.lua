@@ -601,7 +601,8 @@ local function Build()
 
 	local forever = ns.Theme.panel == "forever"
 	titleH = forever and FOREVER_STRIP_H + FOREVER_ROW_H or TITLE_H
-	frame = UI.Dialog("TomteMapFrame", MIN_W, MIN_H, forever and { look = { portrait = true } } or nil) -- Esc closes it
+	frame = UI.Dialog("TomteMapFrame", MIN_W, MIN_H, { look = forever and { portrait = true } or nil,
+		fixedScale = true }) -- Esc closes it; the map zooms by itself
 	frame:SetFrameStrata("HIGH")
 	frame:SetResizable(true)
 	frame:SetResizeBounds(MIN_W, MIN_H)

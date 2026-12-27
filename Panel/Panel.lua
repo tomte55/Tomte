@@ -41,24 +41,45 @@ local function Clamp(value, low, high)
 	return math.min(math.max(value, low), high)
 end
 
--- Max is the screen, which can be smaller than the saved size after a resolution or UI scale change.
+-- The Window size setting, as far as the window's smallest size still fits the screen.
+local function WindowScale()
+	return ns.PanelLayout_FitScale(ns.Window_Scale(), MIN_W, MIN_H, UIParent:GetWidth(), UIParent:GetHeight())
+end
+
+-- Max is the screen, which can be smaller than the saved size after a resolution, UI scale or Window size change. The
+-- saved size is in the window's own units, the saved position in UIParent's, so it stays put when its scale changes.
 local function ApplyLayout()
-	local maxW, maxH = math.max(UIParent:GetWidth(), MIN_W), math.max(UIParent:GetHeight(), MIN_H)
+	local scale = WindowScale()
+	if math.abs(scale - panel:GetScale()) > 0.0001 then
+		panel:SetScale(scale)
+		UI.Sharpen(panel)
+	end
+	local maxW, maxH = math.max(UIParent:GetWidth() / scale, MIN_W), math.max(UIParent:GetHeight() / scale, MIN_H)
 	panel:SetResizeBounds(MIN_W, MIN_H, maxW, maxH)
 	local layout = ns.db.panel.layout
 	panel:ClearAllPoints()
 	if layout then
 		panel:SetSize(Clamp(layout.w, MIN_W, maxW), Clamp(layout.h, MIN_H, maxH))
-		panel:SetPoint(layout.point, UIParent, layout.relPoint, layout.x, layout.y)
+		panel:SetPoint(layout.point, UIParent, layout.relPoint, layout.x / scale, layout.y / scale)
 	else
-		panel:SetSize(DEFAULT_W, DEFAULT_H)
+		panel:SetSize(math.min(DEFAULT_W, maxW), math.min(DEFAULT_H, maxH))
 		panel:SetPoint("CENTER")
 	end
 end
 
 local function SaveLayout()
 	local point, _, relPoint, x, y = panel:GetPoint(1)
-	ns.db.panel.layout = { point = point, relPoint = relPoint, x = x, y = y, w = panel:GetWidth(), h = panel:GetHeight() }
+	local scale = panel:GetScale()
+	ns.db.panel.layout = { point = point, relPoint = relPoint, x = x * scale, y = y * scale, w = panel:GetWidth(),
+		h = panel:GetHeight() }
+end
+
+-- The Window size setting changed (Panel/Window.lua). A closed window takes it when it next opens.
+function ns.Panel_ApplyScale()
+	if panel and panel:IsShown() then
+		ApplyLayout()
+	end
+	UI.ScaleDialogs()
 end
 
 local function IsLoaded(addon)
@@ -284,6 +305,7 @@ end
 
 local function Build()
 	panel = CreateFrame("Frame", "TomtePanel", UIParent)
+	panel:SetScale(WindowScale()) -- before anything in it is measured in screen pixels
 	panel:SetFrameStrata("HIGH")
 	panel:SetToplevel(true)
 	panel:EnableMouse(true)

@@ -3,7 +3,7 @@ local ns = {}
 assert(loadfile("Tomte/Panel/Layout.lua"))("Tomte", ns)
 
 local H = dofile("Tomte/tests/harness.lua")
-local test, eq = H.test, H.eq
+local test, eq, near = H.test, H.eq, H.near
 
 test("groups have unique keys, names and descriptions", function()
 	local seen = {}
@@ -211,6 +211,17 @@ test("PreviewGetter answers overrides first, then the saved value", function()
 	get = ns.PanelLayout_PreviewGetter(read, { look = { value = nil } })
 	eq(get("look"), nil, "nil is a value")
 	eq(get("growUp"), true, "other keys read the saved value")
+end)
+
+test("a window grows as asked, but only as far as the screen allows", function()
+	near(ns.PanelLayout_FitScale(1.5, 400, 300, 1365, 768), 1.5)
+	near(ns.PanelLayout_FitScale(1.5, 820, 560, 1365, 768), 768 / 560, "the height is the limit")
+	near(ns.PanelLayout_FitScale(1.5, 1000, 300, 1365, 768), 1.365, "the width is the limit")
+	near(ns.PanelLayout_FitScale(0.8, 820, 560, 1365, 768), 0.8, "smaller always fits")
+	near(ns.PanelLayout_FitScale(1.5, 820, 560, 700, 500), 1, "a tiny screen never shrinks it below normal")
+	near(ns.PanelLayout_FitScale(0.8, 820, 900, 700, 500), 0.8, "nor below a smaller choice")
+	near(ns.PanelLayout_FitScale(1.5, 400, 0, 1365, 768), 1.5, "height not known yet")
+	near(ns.PanelLayout_FitScale(1.5, 400, nil, 1365, 768), 1.5)
 end)
 
 H.done()

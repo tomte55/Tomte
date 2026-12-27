@@ -89,7 +89,8 @@ local function Place(box)
 	local left, right, top = box:GetLeft() * scale, box:GetRight() * scale, box:GetTop() * scale
 	local width = dialog:GetWidth()
 	dialog:ClearAllPoints()
-	if right + GAP + width <= UIParent:GetWidth() then
+	local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale() / dialog:GetEffectiveScale()
+	if right + GAP + width <= screenW then
 		dialog:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right + GAP, top)
 	else
 		dialog:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left - GAP, top)

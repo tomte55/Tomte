@@ -103,10 +103,32 @@ function UI.ClassColored(name, class)
 	return color and color:WrapTextInColorCode(name) or name
 end
 
+local dialogs = {} -- every dialog that follows the setting
+
+-- Checked whenever it shows or changes size: many dialogs only get their height once they're filled.
+local function ScaleDialog(frame)
+	local fit = ns.PanelLayout_FitScale(ns.Window_Scale(), frame:GetWidth(), frame:GetHeight(), UIParent:GetWidth(),
+		UIParent:GetHeight())
+	-- On another parent (UI.PlaceDialog): measured from UIParent's size.
+	local scale = fit * UIParent:GetEffectiveScale() / frame:GetParent():GetEffectiveScale()
+	if math.abs(scale - frame:GetScale()) > 0.0001 then
+		frame:SetScale(scale)
+		UI.Sharpen(frame)
+	end
+end
+
+-- The Window size setting changed.
+function UI.ScaleDialogs()
+	for _, frame in ipairs(dialogs) do
+		ScaleDialog(frame)
+	end
+end
+
 -- A hidden, movable, themed dialog window named `name`, centered (opts.y above the middle, default 0). height may be
 -- nil when the caller sizes it later. opts.parent defaults to UIParent; opts.escape (default true) lets Escape close
 -- it (UI.CloseOnEscape; callers HookScript OnShow/OnHide, SetScript would drop it). Callers that can show it while
--- UIParent is hidden call UI.PlaceDialog on every show.
+-- UIParent is hidden call UI.PlaceDialog on every show. It's drawn at the Window size setting, as far as it fits the
+-- screen; opts.fixedScale leaves its scale to the caller.
 function UI.Dialog(name, width, height, opts)
 	opts = opts or {}
 	local frame = CreateFrame("Frame", name, opts.parent or UIParent)
@@ -129,6 +151,13 @@ function UI.Dialog(name, width, height, opts)
 	if opts.escape ~= false then
 		UI.CloseOnEscape(frame) -- Escape.lua: only this dialog closes, not the Tomte window under it
 	end
+	if not opts.fixedScale then
+		dialogs[#dialogs + 1] = frame
+		frame.followsScale = true
+		ScaleDialog(frame)
+		frame:HookScript("OnShow", ScaleDialog)
+		frame:HookScript("OnSizeChanged", ScaleDialog)
+	end
 	return frame
 end
 
@@ -139,19 +168,24 @@ end
 -- parent's strata over, so it's set again. On WorldFrame it goes above a cinematic's letterbox (FULLSCREEN: the
 -- Cashier asks from the flight cinematic's games drawer) and is marked ours, so the cinematic doesn't fade it out.
 function UI.PlaceDialog(frame)
+	local function MatchUIParent(parent)
+		frame:SetParent(parent)
+		if frame.followsScale then
+			ScaleDialog(frame)
+		else
+			frame:SetScale(UIParent:GetEffectiveScale() / parent:GetEffectiveScale())
+		end
+	end
 	if UIParent:IsShown() and UIParent:GetAlpha() >= 0.99 then
-		frame:SetParent(UIParent)
-		frame:SetScale(1)
+		MatchUIParent(UIParent)
 		frame:SetFrameStrata("DIALOG")
 	elseif HouseEditorFrame and HouseEditorFrame:IsVisible() then
 		-- Blizzard's house editor hides UIParent; on WorldFrame the dialog would draw under the editor's frames
 		-- (the Decorating panel's Export, Import and questions).
-		frame:SetParent(HouseEditorFrame)
-		frame:SetScale(UIParent:GetEffectiveScale() / HouseEditorFrame:GetEffectiveScale())
+		MatchUIParent(HouseEditorFrame)
 		frame:SetFrameStrata("FULLSCREEN_DIALOG")
 	else
-		frame:SetParent(WorldFrame)
-		frame:SetScale(UIParent:GetEffectiveScale() / WorldFrame:GetEffectiveScale())
+		MatchUIParent(WorldFrame)
 		frame:SetFrameStrata("FULLSCREEN_DIALOG")
 		ns.ownFrames[frame] = true
 	end
@@ -166,10 +200,37 @@ function UI.CircleMask(texture, parent)
 	return mask
 end
 
+-- Sizes measured in screen pixels are right for the scale they were made at. After a window's scale changes, Sharpen
+-- measures them again for it and everything in it: edges (Edges below) and whatever has a frame.onSharpen(frame).
+local function SizeEdges(edges)
+	local pixels = edges.pixels or 1
+	PixelUtil.SetHeight(edges[1], pixels, pixels)
+	PixelUtil.SetHeight(edges[2], pixels, pixels)
+	PixelUtil.SetWidth(edges[3], pixels, pixels)
+	PixelUtil.SetWidth(edges[4], pixels, pixels)
+end
+
+local function SharpenAll(...)
+	for i = 1, select("#", ...) do
+		UI.Sharpen((select(i, ...)))
+	end
+end
+
+function UI.Sharpen(frame)
+	local edges = frame.sharpEdges
+	while edges do
+		SizeEdges(edges)
+		edges = edges.more
+	end
+	if frame.onSharpen then
+		frame:onSharpen()
+	end
+	SharpenAll(frame:GetChildren())
+end
+
 -- Four edges `pixels` screen pixels thick (default 1), `inset` units inside the frame. Returns
 -- { top, bottom, left, right }.
 local function Edges(frame, inset, layer, sublevel, r, g, b, a, pixels)
-	pixels = pixels or 1
 	local edges = {}
 	local sides = {
 		{ "TOPLEFT", inset, -inset, "TOPRIGHT", -inset, -inset },
@@ -187,13 +248,12 @@ local function Edges(frame, inset, layer, sublevel, r, g, b, a, pixels)
 		-- or 2 pixels (measured 2026-10-08 on the vault slots). Unsnapped, a solid 1-pixel quad always fills one row.
 		t:SetTexelSnappingBias(0)
 		t:SetSnapToPixelGrid(false)
-		if i <= 2 then
-			PixelUtil.SetHeight(t, pixels, pixels)
-		else
-			PixelUtil.SetWidth(t, pixels, pixels)
-		end
 		edges[i] = t
 	end
+	edges.pixels = pixels
+	edges.more = frame.sharpEdges -- a frame can have several sets (UI.Panel's outer edge and inner rule)
+	frame.sharpEdges = edges
+	SizeEdges(edges)
 	return edges
 end
 

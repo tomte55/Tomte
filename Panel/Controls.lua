@@ -54,13 +54,7 @@ function UI.Switch(parent)
 	-- Everything is measured in whole screen pixels and drawn unsnapped, like UI.Border's edges: in UI units below a
 	-- UI scale of 1, pixel-grid snapping rounded each knob edge on its own, so knobs came out a pixel off-center or a
 	-- pixel bigger depending on where each switch sat on screen.
-	local scale = b:GetEffectiveScale()
-	local pixel = PixelUtil.GetPixelToUIUnitFactor() / scale
-	local width = PixelUtil.GetNearestPixelSize(SWITCH_W, scale)
-	local inset = PixelUtil.GetNearestPixelSize(KNOB_INSET, scale, 3) -- at least the border plus a 2-pixel gap
-	local knobW = PixelUtil.GetNearestPixelSize(KNOB_W, scale)
-	local travel = width - knobW - 2 * inset
-	b:SetSize(width, PixelUtil.GetNearestPixelSize(SWITCH_H, scale))
+	local pixel, width, inset, travel -- set by Measure
 	b:SetHitRectInsets(-4, -4, -4, -4)
 	local function Unsnapped(t)
 		t:SetTexelSnappingBias(0)
@@ -72,15 +66,25 @@ function UI.Switch(parent)
 	b.track:SetColorTexture(0, 0, 0, 0.3)
 	-- Under the border (UI.Border draws on BORDER) and 1 px inside it, so the outline shows all round when on.
 	b.fill = Unsnapped(b:CreateTexture(nil, "BACKGROUND", nil, 1))
-	b.fill:SetPoint("TOPLEFT", pixel, -pixel)
-	b.fill:SetPoint("BOTTOMLEFT", pixel, pixel)
 	b.fill:SetColorTexture(1, 1, 1, 1)
 	b.fill:SetGradient("HORIZONTAL", UI.ColorObject("accentDeep"), UI.ColorObject("accent"))
 	b.fill:SetAlpha(0.85)
 	UI.Border(b, "frame", 0.6)
 	-- Same inset on all four sides; its height follows the track.
 	b.knob = Unsnapped(b:CreateTexture(nil, "ARTWORK"))
-	b.knob:SetWidth(knobW)
+	local function Measure()
+		local scale = b:GetEffectiveScale()
+		pixel = PixelUtil.GetPixelToUIUnitFactor() / scale
+		width = PixelUtil.GetNearestPixelSize(SWITCH_W, scale)
+		inset = PixelUtil.GetNearestPixelSize(KNOB_INSET, scale, 3) -- at least the border plus a 2-pixel gap
+		local knobW = PixelUtil.GetNearestPixelSize(KNOB_W, scale)
+		travel = width - knobW - 2 * inset
+		b:SetSize(width, PixelUtil.GetNearestPixelSize(SWITCH_H, scale))
+		b.fill:SetPoint("TOPLEFT", pixel, -pixel)
+		b.fill:SetPoint("BOTTOMLEFT", pixel, pixel)
+		b.knob:SetWidth(knobW)
+	end
+	Measure()
 	local offR, offG, offB = UI.Color("textMuted")
 	local onR, onG, onB = UI.Color("text")
 
@@ -99,6 +103,11 @@ function UI.Switch(parent)
 		self.knob:SetPoint("TOPLEFT", x, -inset)
 		self.knob:SetPoint("BOTTOMLEFT", x, inset)
 		self.knob:SetColorTexture(offR + (onR - offR) * eased, offG + (onG - offG) * eased, offB + (onB - offB) * eased)
+	end
+
+	function b:onSharpen() -- UI.Sharpen: again after the window's scale changes
+		Measure()
+		Show(self, self.progress or 0)
 	end
 
 	local function Slide(self, elapsed)

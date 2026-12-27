@@ -16,6 +16,8 @@ Each line starts with the module or area in bold (`- **Whispers:** ...`).
 
 - **Decorating tools (new module):** copy, cut and paste decor in the house editor, place another with Ctrl+D, a quickbar of eight decor, a Decorating panel with your clipboard, recent and saved decor (favorites and tags), hold Ctrl to keep placing, 90 degree turn keys, Expert mode reset and axis keys, turn buttons and a bigger gizmo, locked decor, a search on the placed decor list, decor lists to share as text and Destroy a number. Off by default; every key can be changed.
 - **Housing decor:** dye presets: save a set of copied dyes and put it on other decor later.
+- **Tomte window:** a Window size setting (80% to 150%) draws the Tomte window and its dialogs bigger or smaller, text included. It never grows past your screen.
+- **Tomte window:** a Toast size setting (80% to 150%) does the same for the toasts at the side of the screen; they stay where you put them.
 
 ## v1.36.0 - 2026-11-22
 

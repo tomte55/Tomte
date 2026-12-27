@@ -330,7 +330,7 @@ local function NewTab(face, prev)
 end
 
 local function Create()
-	frame = UI.Dialog("TomteCasino", WIDTH, HEIGHT)
+	frame = UI.Dialog("TomteCasino", WIDTH, HEIGHT, { fixedScale = true }) -- the drawer scales it (GamesWindow_Dock)
 	frame:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		SavePlace()

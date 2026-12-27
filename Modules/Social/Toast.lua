@@ -79,13 +79,19 @@ local function SlideIn(from, p)
 	return (from < 0 and -1 or 1) * left / BACK_SWING * OVERSHOOT
 end
 
+-- The screen's size in the stack's own units: the Toast size setting scales the anchor, and the cards with it.
+local function Screen()
+	local scale = anchor:GetScale()
+	return UIParent:GetWidth() / scale, UIParent:GetHeight() / scale
+end
+
 -- How the stack flows from where it sits now: grow "down" | "up", from "left" | "right" | "top" | "bottom".
 local function Flow()
 	local x, y = anchor:GetCenter()
 	if not x then
 		return "down", "left"
 	end
-	return ns.Toast_Flow(x + dodgeX, y, UIParent:GetWidth(), UIParent:GetHeight())
+	return ns.Toast_Flow(x + dodgeX, y, Screen())
 end
 
 -- x, y offset that puts card just off the screen edge it comes in from.
@@ -95,13 +101,14 @@ local function OffscreenOffset(card, from)
 		return -WIDTH, 0
 	end
 	left, right = left + dodgeX, right + dodgeX
+	local screenW, screenH = Screen()
 	local h = card:GetHeight()
 	if from == "left" then
 		return -(left + WIDTH), 0
 	elseif from == "right" then
-		return UIParent:GetWidth() - right + WIDTH, 0
+		return screenW - right + WIDTH, 0
 	elseif from == "top" then
-		return 0, UIParent:GetHeight() - top + h
+		return 0, screenH - top + h
 	end
 	return 0, -(bottom + h)
 end
@@ -111,15 +118,27 @@ local function Moving()
 	return (mover and mover:IsShown()) or ns.EditMode_Active()
 end
 
+-- Saved in UIParent's units, so the spot stays the same when the Toast size changes.
 local function SavePoint()
 	local point, _, relativePoint, x, y = anchor:GetPoint(1)
-	ns.db.toast.point = { point, relativePoint, x, y }
+	local scale = anchor:GetScale()
+	ns.db.toast.point = { point, relativePoint, x * scale, y * scale }
 end
 
 local function PlaceAnchor()
 	local p = ns.db.toast.point or DEFAULT_POINT
 	anchor:ClearAllPoints()
-	anchor:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	local scale = anchor:GetScale()
+	anchor:SetPoint(p[1], UIParent, p[2], p[3] / scale, p[4] / scale)
+end
+
+-- The Toast size setting changed (Panel/Window.lua).
+function ns.Toast_ApplyScale()
+	if anchor then
+		anchor:SetScale(ns.Window_ToastScale())
+		PlaceAnchor()
+		UI.Sharpen(anchor)
+	end
 end
 
 local OnUpdate, Unlock
@@ -131,6 +150,7 @@ local function BuildAnchor()
 	anchor:SetFrameLevel(50)
 	anchor:SetMovable(true)
 	anchor:SetClampedToScreen(true)
+	anchor:SetScale(ns.Window_ToastScale())
 	PlaceAnchor()
 	anchor:SetScript("OnUpdate", ns.Perf_Wrap(function(self, dt)
 		OnUpdate(dt)
@@ -374,7 +394,7 @@ local function DodgeOffset()
 	else
 		top = bottom + height
 	end
-	local screen = UIParent:GetWidth()
+	local screen = Screen()
 	local towardRight = left + WIDTH / 2 < screen / 2
 	local x = left
 	for _ = 1, #rects do

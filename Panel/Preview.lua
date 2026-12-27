@@ -20,7 +20,7 @@ local addonName, ns = ...
 -- change to the module's settings while it shows (a slider dragged, a switch clicked). Rows call in from
 -- OptionRows.lua, on the module pages only: Edit Mode's settings dialog shows the real widget instead.
 
-local MAX_W, MAX_H = 420, 340
+local MAX_W, MAX_H = 460, 340 -- wide enough for a toast at its largest size
 local PAD = 10
 local CAPTION_H = 18 -- the "Preview" line over the drawing
 local GAP = 4 -- from the tooltip, the row or the dropdown list

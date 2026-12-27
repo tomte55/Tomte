@@ -32,6 +32,28 @@ local SOUND_CHOICES = {
 	{ value = "off", text = "Off" },
 }
 
+local SCALE_MIN, SCALE_MAX, SCALE_STEP = 0.8, 1.5, 0.05 -- the two size sliders
+
+local function Percent(value)
+	return ("%d%%"):format(math.floor(value * 100 + 0.5))
+end
+
+-- A sample toast at the size on the slider.
+local function ToastSizePreview(host, get)
+	local sized = host.sized
+	if not sized then
+		sized = CreateFrame("Frame", nil, host)
+		sized:SetPoint("TOPLEFT")
+		sized:SetSize(1, 1)
+		host.sized = sized
+	end
+	local scale = get("toastScale")
+	sized:SetScale(scale)
+	local w, h = ns.Toast_DrawSample(sized, { label = "Toast", title = "Sample", text = "Toasts show up at this size." }, 1)
+	UI.Sharpen(sized)
+	return w * scale, h * scale
+end
+
 local function MotionChoices()
 	return MOTION_CHOICES
 end
@@ -390,10 +412,13 @@ module = ns.RegisterModule({
 	description = "How this window looks, where it opens, and what the rail and Home show.",
 	alwaysOn = true,
 	toasts = "Tomte errors", -- the bug toast (Panel/Bug.lua)
+	noShare = { "scale", "toastScale" }, -- your eyes and screen, not a friend's (Core/Profile.lua)
 	init = AddRows,
 	defaults = {
 		theme = ns.FOREVER and "forever" or ns.Theme.DEFAULT, -- read by Core.lua on ADDON_LOADED, before anything draws
 		opacity = 0.96,
+		scale = 1, -- the Tomte window and its dialogs (ns.Window_Scale)
+		toastScale = 1, -- toasts (ns.Window_ToastScale)
 		resume = 5,
 		pills = true, -- counts on the rail
 		whatsNew = true, -- after an update, the first login shows what's new (Panel/Changes.lua)
@@ -420,14 +445,26 @@ module = ns.RegisterModule({
 				C_UI.Reload() -- needs a hardware event: this click is one
 			end,
 			tooltip = "Reloads your UI so Tomte draws with the theme picked above." },
+		{ type = "slider", key = "scale", label = "Window size", min = SCALE_MIN, max = SCALE_MAX, step = SCALE_STEP,
+			format = Percent,
+			onRelease = function()
+				ns.Panel_ApplyScale()
+			end,
+			tooltip = "How big this window and Tomte's dialogs are drawn, text included. Changes when you let go of the "
+				.. "slider. It never grows past what fits your screen. To give the window more room instead, drag its "
+				.. "bottom right corner." },
+		{ type = "slider", key = "toastScale", label = "Toast size", min = SCALE_MIN, max = SCALE_MAX, step = SCALE_STEP,
+			format = Percent, preview = ToastSizePreview,
+			onChange = function()
+				ns.Toast_ApplyScale()
+			end,
+			tooltip = "How big the cards that slide in at the side of the screen are drawn." },
 		{ type = "header", label = "Window" },
 		{ type = "slider", key = "opacity", label = "Background opacity", min = 0.5, max = 1, step = 0.02,
 			shown = function()
 				return ns.Theme.panel == "art" and ns.Theme.art.opacity -- Blizzard default always looks like a tooltip
 			end,
-			format = function(value)
-				return ("%d%%"):format(math.floor(value * 100 + 0.5))
-			end,
+			format = Percent,
 			onChange = function()
 				ns.Panel_ApplyLook()
 			end,
@@ -473,6 +510,15 @@ function ns.Window_SetWhatsNew(on)
 	if module.db then
 		module.db.whatsNew = on and true or false
 	end
+end
+
+-- The size the Tomte window and its dialogs, and the toasts, are drawn at (1 = normal).
+function ns.Window_Scale()
+	return module.db and module.db.scale or 1
+end
+
+function ns.Window_ToastScale()
+	return module.db and module.db.toastScale or 1
 end
 
 function ns.Window_Motion()

@@ -6,7 +6,8 @@ local addonName, ns = ...
 -- after the label), preview (a card drawn while the mouse is on the row, Preview.lua; only where the drawer sets
 -- row.allowPreview). After a row changes a setting it tells the listeners (ns.OptionRows_OnChange), so whoever drew
 -- it can rebuild rows that hang on it. A row with get() and set(value) reads and writes through them instead of the
--- module's db (a value that lives in the game, such as a CVar); tooltip may be a function returning the text.
+-- module's db (a value that lives in the game, such as a CVar); tooltip may be a function returning the text. A
+-- slider's onRelease() runs once the mouse lets go, for a change that would move the slider under the cursor.
 
 local UI = ns.UI
 local OPT_H = 28
@@ -215,6 +216,9 @@ function Factory.slider(parent)
 	end)
 	row.slider:HookScript("OnMouseUp", function()
 		row.dragging = false
+		if row.spec.onRelease then
+			row.spec.onRelease()
+		end
 		if not row:IsMouseOver() then
 			RowLeave(row)
 		end

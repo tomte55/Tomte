@@ -132,7 +132,8 @@ local function Buy()
 end
 
 local function BuildDialog()
-	dialog = UI.Dialog(nil, WIDTH, nil, { parent = PerksProgramFrame, escape = false })
+	dialog = UI.Dialog(nil, WIDTH, nil, { parent = PerksProgramFrame, escape = false,
+		fixedScale = true }) -- MatchScale
 	dialog:SetFrameStrata("FULLSCREEN_DIALOG")
 	dialog.title = UI.Text(dialog, 15, "heading", "title")
 	dialog.title:SetPoint("TOPLEFT", PAD, -PAD)

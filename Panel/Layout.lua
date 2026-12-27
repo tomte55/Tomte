@@ -133,6 +133,22 @@ function ns.PanelLayout_Visibility(options)
 	return table.concat(marks)
 end
 
+-- Window size ---------------------------------------------------------------------------------------------------------
+
+-- The scale a window of w x h gets when the player asks for `want`: at most what still fits a screen of screenW x
+-- screenH, but the screen never shrinks it below its normal size (or below want, when that's smaller). w or h may be 0
+-- or nil while it isn't known yet: no limit from it.
+function ns.PanelLayout_FitScale(want, w, h, screenW, screenH)
+	local fit = want
+	if w and w > 0 then
+		fit = math.min(fit, screenW / w)
+	end
+	if h and h > 0 then
+		fit = math.min(fit, screenH / h)
+	end
+	return math.max(fit, math.min(want, 1))
+end
+
 -- Setting previews (Preview.lua) ------------------------------------------------------------------------------
 
 -- The scale a preview of w x h is drawn at in a box of at most maxW x maxH: real size when it fits, shrunk evenly when
